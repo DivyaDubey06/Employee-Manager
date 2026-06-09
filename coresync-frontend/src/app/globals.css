@@ -1,0 +1,107 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@300;400;500;600;700;800&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --font-inter: 'Inter', sans-serif;
+  --font-outfit: 'Outfit', sans-serif;
+}
+
+body {
+  font-family: var(--font-inter);
+  background: linear-gradient(135deg, #FAFAF5 0%, #E8F5E9 100%);
+  color: #2D3748;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* Glassmorphism Styles */
+.glass-panel {
+  background: rgba(255, 255, 255, 0.45);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  box-shadow: 0 8px 32px 0 rgba(149, 213, 178, 0.15);
+}
+
+.glass-panel-dark {
+  background: rgba(45, 55, 72, 0.8);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+}
+
+.glass-card {
+  background: rgba(255, 255, 255, 0.65);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  box-shadow: 0 4px 20px 0 rgba(168, 213, 186, 0.12);
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.glass-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 28px 0 rgba(168, 213, 186, 0.22);
+  background: rgba(255, 255, 255, 0.8);
+}
+
+/* Color Gradients */
+.sage-gradient {
+  background: linear-gradient(135deg, #A8D5BA 0%, #95D5B2 100%);
+}
+
+.sage-gradient-hover:hover {
+  background: linear-gradient(135deg, #95D5B2 0%, #74C69D 100%);
+}
+
+.mint-gradient {
+  background: linear-gradient(135deg, #D8F3DC 0%, #B7E4C7 100%);
+}
+
+.dark-gradient {
+  background: linear-gradient(135deg, #2D3748 0%, #1A202C 100%);
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(168, 213, 186, 0.5);
+  border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(149, 213, 178, 0.8);
+}
+
+/* Apple-style typography classes */
+.heading-outfit {
+  font-family: var(--font-outfit);
+}
+
+/* Custom Confetti & Transitions */
+.page-transition {
+  animation: fadeIn 0.4s ease-out;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

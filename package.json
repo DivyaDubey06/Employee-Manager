@@ -1,0 +1,12 @@
+{
+  "name": "coresync-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "setup": "powershell -ExecutionPolicy Bypass -File ./setup.ps1",
+    "install:frontend": "cd coresync-frontend && npm install",
+    "install:backend": "cd coresync-backend && npm install",
+    "dev:frontend": "cd coresync-frontend && npm run dev",
+    "dev:backend": "cd coresync-backend && npm run dev"
+  }
+}

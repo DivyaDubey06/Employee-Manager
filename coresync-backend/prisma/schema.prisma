@@ -1,0 +1,317 @@
+// CoreSync AI - Prisma Database Schema
+// Database: PostgreSQL
+// ORM: Prisma
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum Role {
+  SUPER_ADMIN
+  ADMIN
+  HR
+  MANAGER
+  TEAM_LEAD
+  EMPLOYEE
+}
+
+enum ProjectStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  COMPLETED
+  ON_HOLD
+}
+
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum TaskStatus {
+  TO_DO
+  IN_PROGRESS
+  UNDER_REVIEW
+  COMPLETED
+}
+
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+  LATE
+  ON_LEAVE
+  HALF_DAY
+}
+
+enum LeaveType {
+  CASUAL_LEAVE
+  SICK_LEAVE
+  EMERGENCY_LEAVE
+  PAID_LEAVE
+  MATERNITY_LEAVE
+  PATERNITY_LEAVE
+}
+
+enum LeaveStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum SuggestionType {
+  SUGGESTION
+  SECURITY_INCIDENT
+  CYBERCRIME_ALERT
+  UI_ISSUE
+  OTHER
+}
+
+enum SuggestionStatus {
+  OPEN
+  UNDER_INVESTIGATION
+  RESOLVED
+  DISMISSED
+}
+
+model Employee {
+  id              String           @id @default(uuid())
+  email           String           @unique
+  passwordHash    String
+  employeeId      String           @unique // Enterprise ID e.g., CS-001
+  name            String
+  designation     String
+  department      String
+  joiningDate     DateTime         @default(now())
+  contactNumber   String?
+  profilePicture  String?          @default("https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=250")
+  role            Role             @default(EMPLOYEE)
+  skills          String[]         // Skill array
+  certifications  String[]         // Certifications list
+  active          Boolean          @default(true)
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  // Hierarchy Mapping (Self-Relations)
+  managerId       String?
+  manager         Employee?        @relation("ReportingManager", fields: [managerId], references: [id], onDelete: SetNull)
+  subordinates    Employee[]       @relation("ReportingManager")
+
+  teamLeadId      String?
+  teamLead        Employee?        @relation("ReportingTeamLead", fields: [teamLeadId], references: [id], onDelete: SetNull)
+  teamMembers     Employee[]       @relation("ReportingTeamLead")
+
+  // Relations
+  managedProjects Project[]        @relation("ProjectManager")
+  projects        Project[]        @relation("ProjectTeam")
+  tasks           Task[]           @relation("TaskAssignee")
+  attendanceLogs  Attendance[]
+  reviewsMade     PerformanceReview[] @relation("Reviewer")
+  reviewsReceived PerformanceReview[] @relation("Reviewee")
+  leaveRequests   LeaveRequest[]   @relation("LeaveRequester")
+  approvedLeaves  LeaveRequest[]   @relation("LeaveApprover")
+  notifications   Notification[]
+  achievements    Achievement[]
+  suggestions     SuggestionReport[] @relation("Reporter")
+  activityLogs    ActivityLog[]
+
+  @@index([email])
+  @@index([employeeId])
+  @@index([department])
+  @@index([managerId])
+}
+
+model Project {
+  id          String        @id @default(uuid())
+  name        String
+  description String
+  startDate   DateTime
+  endDate     DateTime
+  status      ProjectStatus @default(NOT_STARTED)
+  priority    Priority      @default(MEDIUM)
+  budget      Float         @default(0.0)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  // Relations
+  managerId   String
+  manager     Employee      @relation("ProjectManager", fields: [managerId], references: [id])
+  teamMembers Employee[]    @relation("ProjectTeam")
+  tasks       Task[]
+
+  @@index([managerId])
+  @@index([status])
+}
+
+model Task {
+  id          String     @id @default(uuid())
+  name        String
+  description String
+  deadline    DateTime
+  priority    Priority   @default(MEDIUM)
+  status      TaskStatus @default(TO_DO)
+  progress    Int        @default(0) // 0, 25, 50, 75, 100
+  uploads     String[]   // File attachments URLs
+  comments    Comment[]
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  // Relations
+  projectId   String
+  project     Project    @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  assigneeId  String
+  assignee    Employee   @relation("TaskAssignee", fields: [assigneeId], references: [id])
+
+  @@index([projectId])
+  @@index([assigneeId])
+}
+
+model Comment {
+  id        String   @id @default(uuid())
+  content   String
+  authorId  String
+  authorName String
+  createdAt DateTime @default(now())
+
+  // Relations
+  taskId    String
+  task      Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+}
+
+model Attendance {
+  id          String           @id @default(uuid())
+  date        DateTime         @default(now())
+  checkIn     DateTime
+  checkOut    DateTime?
+  breaks      Json?            // Array of breaks: [{start: DateTime, end: DateTime}]
+  totalHours  Float            @default(0.0)
+  status      AttendanceStatus @default(PRESENT)
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  // Relations
+  employeeId  String
+  employee    Employee         @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@unique([employeeId, date])
+  @@index([employeeId])
+  @@index([date])
+}
+
+model PerformanceReview {
+  id                  String   @id @default(uuid())
+  technicalSkills     Int      // 1 to 5
+  communication       Int      // 1 to 5
+  teamwork            Int      // 1 to 5
+  problemSolving      Int      // 1 to 5
+  leadership          Int      // 1 to 5
+  timeManagement      Int      // 1 to 5
+  adaptability        Int      // 1 to 5
+  innovation          Int      // 1 to 5
+  overallScore        Float    // calculated avg of above fields
+  performanceGrade    String   // EXCELLENT, GOOD, AVERAGE, NEEDS_IMPROVEMENT
+  strengths           String
+  areasOfImprovement  String
+  nextQuarterGoals    String
+  promotionRecommended Boolean  @default(false)
+  trainingRecommended  Boolean  @default(false)
+  comments            String
+  period              String   // e.g. "Q1-2026", "June-2026", "Annual-2026"
+  createdAt           DateTime @default(now())
+
+  // Relations
+  revieweeId          String
+  reviewee            Employee @relation("Reviewee", fields: [revieweeId], references: [id], onDelete: Cascade)
+  reviewerId          String
+  reviewer            Employee @relation("Reviewer", fields: [reviewerId], references: [id])
+
+  @@index([revieweeId])
+  @@index([reviewerId])
+}
+
+model LeaveRequest {
+  id            String      @id @default(uuid())
+  leaveType     LeaveType
+  startDate     DateTime
+  endDate       DateTime
+  reason        String
+  status        LeaveStatus @default(PENDING)
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  // Relations
+  employeeId    String
+  employee      Employee    @relation("LeaveRequester", fields: [employeeId], references: [id], onDelete: Cascade)
+  approvedById  String?
+  approvedBy    Employee?   @relation("LeaveApprover", fields: [approvedById], references: [id], onDelete: SetNull)
+
+  @@index([employeeId])
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  content   String
+  type      String   // "ATTENDANCE", "REVIEW", "LEAVE", "PROJECT", "ANNOUNCEMENT"
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  // Relations
+  employeeId String
+  employee   Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([employeeId])
+}
+
+model Achievement {
+  id          String   @id @default(uuid())
+  title       String   // e.g. "Employee of the Month", "Top Performer"
+  description String
+  badge       String   // e.g. "🏆", "⭐", "🎯", "🥇", "🏅"
+  certificate String?  // URL to certificate
+  awardDate   DateTime @default(now())
+
+  // Relations
+  employeeId  String
+  employee    Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([employeeId])
+}
+
+model SuggestionReport {
+  id          String           @id @default(uuid())
+  title       String
+  description String
+  type        SuggestionType   @default(SUGGESTION)
+  status      SuggestionStatus @default(OPEN)
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  // Relations
+  reporterId  String
+  reporter    Employee         @relation("Reporter", fields: [reporterId], references: [id], onDelete: Cascade)
+
+  @@index([reporterId])
+  @@index([type])
+}
+
+model ActivityLog {
+  id         String   @id @default(uuid())
+  action     String   // e.g., "LOGIN", "CHECK_IN", "CREATE_PROJECT", "FAILED_LOGIN"
+  ipAddress  String?
+  userAgent  String?
+  metadata   Json?    // Optional extra detail (failed attempt count, role elevation details)
+  isAnomaly  Boolean  @default(false) // Flagged for security/cybercrime analysis
+  createdAt  DateTime @default(now())
+
+  // Relations
+  employeeId String?
+  employee   Employee? @relation(fields: [employeeId], references: [id], onDelete: SetNull)
+
+  @@index([employeeId])
+  @@index([isAnomaly])
+}
